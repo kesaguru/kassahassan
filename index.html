@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css?v=3.8">
   <script src="calculator.js?v=3.8" defer></script>
   <script src="script.js?v=3.8" defer></script>
+  <script src="visitor-counter.js?v=3.9" defer></script>
 </head>
 <body>
   <div class="app">
@@ -38,7 +39,7 @@
         </aside>
       </div>
     </main>
-    <footer><span>© 2025–2026 KassaHassan.com</span><span class="footer-credit"><img class="footer-credit-logo" src="assets/ns-footer.png" alt="NS" width="48" height="48"><span>N. Pitkänen & ChatGPT <span class="footer-divider">/</span> Versio 3.8</span></span></footer>
+    <footer><span>© 2025–2026 KassaHassan.com</span><span class="footer-credit"><img class="footer-credit-logo" src="assets/ns-footer.png" alt="NS" width="48" height="48"><span>N. Pitkänen & ChatGPT <span class="footer-divider">/</span> Versio 3.9<span id="visitor-counter" hidden><span class="footer-divider" aria-hidden="true">/</span><span class="sr-only">Käyntejä yhteensä: </span><span id="visitor-count"></span></span></span></span></footer>
   </div>
   <dialog id="reset-dialog" aria-labelledby="reset-title"><form method="dialog"><h2 id="reset-title">Tyhjennetäänkö laskuri?</h2><p id="reset-description">Syötetyt määrät, pohjakassa ja lahjakorttien kuittaus tyhjennetään.</p><div class="dialog-actions"><button class="button button-quiet" value="cancel" autofocus>Peruuta</button><button class="button button-primary" value="reset">Tyhjennä laskuri</button></div></form></dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
