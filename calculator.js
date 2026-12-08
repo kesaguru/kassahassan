@@ -41,22 +41,26 @@
   }
   const formatter = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
   function money(cents) { return formatter.format(cents / 100); }
-  function totals(counts, base) {
+  const defaultRules = Object.freeze({ rolls: 'float', order: 'largest' });
+  function totals(counts, base, rules = defaultRules) {
     const groups = { notes: 0, coins: 0, rolls: 0 };
     for (const item of denominations) groups[item.group] += (counts[item.id] || 0) * item.cents;
     const total = groups.notes + groups.coins + groups.rolls;
-    // Rolls count toward the till balance but must always stay in the till.
     const looseCash = groups.notes + groups.coins;
-    const deposit = Math.min(looseCash, Math.max(0, total - base));
-    return { groups, total, deposit, shortage: Math.max(0, base - total) };
+    const floatCash = rules.rolls === 'separate' ? looseCash : total;
+    const eligibleCash = rules.rolls === 'deposit' ? total : looseCash;
+    const deposit = Math.min(eligibleCash, Math.max(0, floatCash - base));
+    return { groups, total, deposit, shortage: Math.max(0, base - floatCash) };
   }
-  function depositBreakdown(counts, target) {
-    // A roll is never a deposit denomination, even when its value matches a note.
-    const available = denominations.filter(d => d.group !== 'rolls' && counts[d.id] > 0).slice().sort((a, b) => b.cents - a.cents);
+  function depositBreakdown(counts, target, rules = defaultRules) {
     if (target === 0) return { status: 'exact', items: [] };
+    const direction = rules.order === 'smallest' ? 1 : -1;
+    const available = denominations
+      .filter(d => counts[d.id] > 0 && (d.group !== 'rolls' || rules.rolls === 'deposit'))
+      .sort((a, b) => direction * (a.cents - b.cents));
     const cashTotal = available.reduce((s, d) => s + counts[d.id] * d.cents, 0);
     if (target < 0 || target > cashTotal || target % 5 !== 0) return { status: 'impossible', items: [] };
-    // Prefer larger denominations in the deposit, retaining small change for the till.
+    // Try the preferred denominations first.
     let remaining = target;
     const greedy = [];
     for (const item of available) {
@@ -98,8 +102,8 @@
       const maximum = Math.min(counts[item.id], Math.floor(sum / value));
       let used = invert ? minimum : maximum;
       const step = invert ? 1 : -1;
-      // Maximise large denominations in the deposit. When searching for the
-      // retained float instead, minimise its large denominations equivalently.
+      // Maximise each preferred denomination in the deposit by minimising it
+      // in the retained float when searching in reverse.
       while (used >= minimum && used <= maximum && !suffixes[index + 1][sum - used * value]) used += step;
       if (used < minimum || used > maximum) return { status: 'impossible', items: [] };
       selected[item.id] = invert ? counts[item.id] - used : used;
@@ -107,7 +111,7 @@
     }
     return { status: 'exact', items: available.filter(d => selected[d.id] > 0).map(d => ({ ...d, count: selected[d.id] })) };
   }
-  const api = { denominations, countLimit, parseCount, parseMoney, money, totals, depositBreakdown };
+  const api = { denominations, countLimit, parseCount, parseMoney, money, defaultRules, totals, depositBreakdown };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KassaCalculator = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

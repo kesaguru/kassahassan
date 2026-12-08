@@ -7,6 +7,14 @@
   const resetDialog = byId('reset-dialog');
   const fields = new Map();
   const autoCursor = byId('automaattikursori');
+  const settingsDialog = byId('settings-dialog');
+  const settingsRolls = byId('settings-rolls');
+  const settingsOrder = byId('settings-order');
+  const settingsBase = byId('settings-base');
+  const settingsCursor = byId('settings-cursor');
+  const settingsKey = 'kassahassan-settings';
+  const defaults = Object.freeze({ ...calc.defaultRules, defaultBase: '', autoCursor: true });
+  let settings = loadSettings();
   let autoTimer;
   let composing = false;
   const autoDelay = 1200;
@@ -14,6 +22,51 @@
   let statusTimer;
   let revision = 0;
   const targets = { notes: byId('notes-inputs'), coins: byId('coins-inputs'), rolls: byId('roll-inputs') };
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(settingsKey));
+      if (!saved) return { ...defaults };
+      return {
+        rolls: ['float', 'separate', 'deposit'].includes(saved.rolls) ? saved.rolls : defaults.rolls,
+        order: saved.order === 'smallest' ? 'smallest' : defaults.order,
+        defaultBase: typeof saved.defaultBase === 'string' && calc.parseMoney(saved.defaultBase) !== null
+          ? saved.defaultBase : defaults.defaultBase,
+        autoCursor: typeof saved.autoCursor === 'boolean' ? saved.autoCursor : defaults.autoCursor
+      };
+    } catch {
+      return { ...defaults };
+    }
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify(settings));
+    } catch {
+      // Settings still apply during this visit if storage is unavailable.
+    }
+  }
+  function fillSettingsForm(values) {
+    settingsRolls.value = values.rolls;
+    settingsOrder.value = values.order;
+    settingsBase.value = values.defaultBase;
+    settingsBase.setCustomValidity('');
+    settingsCursor.checked = values.autoCursor;
+  }
+  function applySettings() {
+    cancelAdvance();
+    autoCursor.checked = settings.autoCursor;
+    highlightActiveRow();
+    byId('rolls-hint').textContent = settings.rolls === 'deposit'
+      ? 'Täysien rullien määrä — rullia voi tilittää'
+      : 'Täysien rullien määrä — rullat jäävät kassaan';
+    byId('base-hint').textContent = settings.rolls === 'separate'
+      ? 'Kassaan jätettävä summa ilman rullia.'
+      : 'Kassaan jätettävä summa.';
+    byId('reset-description').textContent = settings.defaultBase
+      ? 'Määrät ja lahjakorttien kuittaus tyhjennetään. Pohjakassaan palautuu ' + calc.money(calc.parseMoney(settings.defaultBase)) + '.'
+      : 'Syötetyt määrät, pohjakassa ja lahjakorttien kuittaus tyhjennetään.';
+    update();
+  }
 
   for (const item of calc.denominations) {
     const row = document.createElement('div');
@@ -129,11 +182,13 @@
     // A single zero explicitly skips a row; a zero within 10 or 100 does not.
     if (text === '0') { advanceFrom(input); return; }
     autoTimer = setTimeout(() => {
-      if (autoCursor.checked && document.activeElement === input && !resetDialog.open && document.visibilityState === 'visible') advanceFrom(input);
+      if (autoCursor.checked && document.activeElement === input && !resetDialog.open && !settingsDialog.open && document.visibilityState === 'visible') advanceFrom(input);
     }, autoDelay);
   }
   autoCursor.addEventListener('change', () => {
     cancelAdvance();
+    settings.autoCursor = autoCursor.checked;
+    saveSettings();
     if (autoCursor.checked) {
       const firstEmpty = Array.from(fields.values()).find(({ input }) => !input.value.trim());
       focusNextCount((firstEmpty || fields.values().next().value).input);
@@ -168,7 +223,7 @@
     baseInput.setCustomValidity(base === null ? 'Syötä euromäärä, esimerkiksi 300 tai 300,50. Enimmäissumma on 9 999 999,99 €.' : '');
     byId('base-error').hidden = base !== null;
     for (const button of document.querySelectorAll('[data-base]')) button.setAttribute('aria-pressed', String(base === Number(button.dataset.base) * 100));
-    const result = calc.totals(counts, base || 0);
+    const result = calc.totals(counts, base || 0, settings);
     for (const group of ['notes', 'coins', 'rolls']) {
       const invalid = calc.denominations.some(item => item.group === group && fields.get(item.id).input.getAttribute('aria-invalid') === 'true');
       byId(`${group}-total`).textContent = invalid ? '—' : calc.money(result.groups[group]);
@@ -176,6 +231,8 @@
     currentTotal = invalidCount ? null : result.total;
     byId('yhteissumma').textContent = invalidCount ? '—' : calc.money(result.total);
     byId('base-total').textContent = base === null ? '—' : '− ' + calc.money(base);
+    byId('separate-rolls').hidden = settings.rolls !== 'separate' || result.groups.rolls === 0;
+    byId('separate-rolls-total').textContent = invalidCount ? '—' : '− ' + calc.money(result.groups.rolls);
     byId('loomikseen').textContent = invalidCount || base === null ? '—' : calc.money(result.deposit);
     byId('kopioiYhteissumma').disabled = invalidCount;
     byId('breakdown').replaceChildren();
@@ -186,7 +243,7 @@
     else if (base === null) message = 'Tarkista pohjakassan summa.';
     else if (result.shortage > 0) message = `Pohjakassasta puuttuu ${calc.money(result.shortage)}. Tilitettävää ei ole.`;
     else if (result.deposit > 0) {
-      const breakdown = calc.depositBreakdown(counts, result.deposit);
+      const breakdown = calc.depositBreakdown(counts, result.deposit, settings);
       if (breakdown.status === 'exact') {
         byId('breakdown-container').hidden = false;
         for (const item of breakdown.items) {
@@ -198,10 +255,13 @@
           row.append(name, amount);
           byId('breakdown').append(row);
         }
-      } else if (breakdown.status === 'impossible') message = 'Tilitettävää summaa ei voi muodostaa syötetyistä irtoseteleistä ja -kolikoista. Kolikkorullat jäävät aina kassaan. Vaihda rahaa tai muuta pohjakassaa.';
-      else message = 'Summa on laskettu, mutta näin suuren summan tilityserittelyä ei voitu muodostaa. Tarkista erittely käsin.';
+      } else if (breakdown.status === 'impossible') {
+        message = settings.rolls === 'deposit'
+          ? 'Tilitettävää summaa ei voi muodostaa syötetyistä rahoista. Vaihda rahaa tai muuta pohjakassaa.'
+          : 'Tilitettävää summaa ei voi muodostaa syötetyistä irtoseteleistä ja -kolikoista. Kolikkorullat jäävät kassaan. Vaihda rahaa tai muuta pohjakassaa.';
+      } else message = 'Summa on laskettu, mutta näin suuren summan tilityserittelyä ei voitu muodostaa. Tarkista erittely käsin.';
     }
-    if (!invalidCount && base !== null && result.groups.rolls > base) {
+    if (!invalidCount && base !== null && settings.rolls === 'float' && result.groups.rolls > base) {
       const rollNotice = `Olethan valinnut pohjakassan suuruuden? Kolikkorullat (${calc.money(result.groups.rolls)}) jäävät aina kassaan. Kassaan jää siksi ${calc.money(result.groups.rolls - base)} enemmän kuin valittu pohjakassa.`;
       message = message ? message + ' ' + rollNotice : rollNotice;
     }
@@ -215,6 +275,27 @@
     if (cents !== null) baseInput.value = cents === 0 ? '' : (cents / 100).toFixed(2).replace('.', ',');
   });
   for (const button of document.querySelectorAll('[data-base]')) button.addEventListener('click', () => { baseInput.value = button.dataset.base; update(); });
+  byId('open-settings').addEventListener('click', () => {
+    cancelAdvance();
+    fillSettingsForm(settings);
+    settingsDialog.showModal();
+  });
+  byId('cancel-settings').addEventListener('click', () => settingsDialog.close());
+  byId('restore-settings').addEventListener('click', () => fillSettingsForm(defaults));
+  settingsBase.addEventListener('input', () => settingsBase.setCustomValidity(''));
+  byId('settings-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const defaultBase = settingsBase.value.trim();
+    if (calc.parseMoney(defaultBase) === null) {
+      settingsBase.setCustomValidity('Syötä euromäärä, esimerkiksi 300 tai 300,50.');
+      settingsBase.reportValidity();
+      return;
+    }
+    settings = { rolls: settingsRolls.value, order: settingsOrder.value, defaultBase, autoCursor: settingsCursor.checked };
+    saveSettings();
+    applySettings();
+    settingsDialog.close();
+  });
   byId('kopioiYhteissumma').addEventListener('click', async () => {
     if (currentTotal === null) return;
     const copyRevision = revision;
@@ -232,11 +313,12 @@
     if (resetDialog.returnValue !== 'reset') return;
     cancelAdvance();
     for (const { input } of fields.values()) input.value = '';
-    baseInput.value = '';
+    baseInput.value = settings.defaultBase;
     byId('lahjakortit-hoidettu').checked = false;
     update();
     fields.get('note-500').input.focus();
     announce('Laskuri tyhjennetty.');
   });
-  update();
+  baseInput.value = settings.defaultBase;
+  applySettings();
 })();

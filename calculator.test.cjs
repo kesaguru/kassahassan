@@ -99,6 +99,37 @@ test('very large fallback searches return an explicit limit with no partial brea
   verify({ 'note-50': 5000, 'note-20': 5000, 'roll-2': 999999 }, 10006000, 'limit');
 });
 
+test('separate rolls do not fill the loose cash float or enter the deposit', () => {
+  const counts = { 'note-50': 3, 'roll-2': 2 };
+  const rules = { rolls: 'separate' };
+  const result = c.totals(counts, 10000, rules);
+  assert.equal(result.total, 25000);
+  assert.equal(result.deposit, 5000);
+  assert.deepEqual(c.depositBreakdown(counts, result.deposit, rules).items.map(d => d.id), ['note-50']);
+  assert.equal(c.totals(counts, 20000, rules).shortage, 5000);
+});
+
+test('allowing rolls makes them available to form an exact deposit', () => {
+  const counts = { 'note-50': 1, 'roll-2': 2 };
+  const rules = { rolls: 'deposit' };
+  const result = c.totals(counts, 5000, rules);
+  assert.equal(result.deposit, 10000);
+  const breakdown = c.depositBreakdown(counts, result.deposit, rules);
+  assert.equal(breakdown.status, 'exact');
+  assert.deepEqual(breakdown.items.map(d => [d.id, d.count]), [['note-50', 1], ['roll-2', 1]]);
+});
+
+test('smallest-first preference survives both exact-change searches', () => {
+  const counts = { 'coin-5': 1, 'coin-10': 2, 'coin-20': 2 };
+  const rules = { order: 'smallest' };
+  for (const [target, expected] of [[20, [['coin-10', 2]]], [40, [['coin-10', 2], ['coin-20', 1]]]]) {
+    const breakdown = c.depositBreakdown(counts, target, rules);
+    assert.equal(breakdown.status, 'exact');
+    assert.deepEqual(breakdown.items.map(d => [d.id, d.count]), expected);
+  }
+  assert.deepEqual(c.depositBreakdown(counts, 20).items.map(d => [d.id, d.count]), [['coin-20', 1]]);
+});
+
 function verify(counts, target, expected) {
   const result = c.depositBreakdown(counts, target);
   assert.equal(result.status, expected, JSON.stringify({ counts, target, result }));

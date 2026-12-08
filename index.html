@@ -9,9 +9,9 @@
   <link rel="icon" href="favicon.ico?v=3.6" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" type="image/png" href="assets/favicon.png?v=3.6" sizes="64x64">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=3.6">
-  <script src="calculator.js?v=3.6" defer></script>
-  <script src="script.js?v=3.7" defer></script>
+  <link rel="stylesheet" href="style.css?v=3.8">
+  <script src="calculator.js?v=3.8" defer></script>
+  <script src="script.js?v=3.8" defer></script>
 </head>
 <body>
   <div class="app">
@@ -19,8 +19,8 @@
       <h1><img class="hassan-mascot" src="assets/apple-touch-icon.png" alt="" width="180" height="180"><span class="sr-only">KassaHassan.com – Kassanlaskuri</span><span class="logo-frame" aria-hidden="true"><img src="assets/kassahassan-logo.webp" alt="" width="2176" height="724"></span></h1>
     </header>
     <main>
-          <section class="card base-card" aria-labelledby="base-title"><div class="card-heading"><div><h3 id="base-title">Pohjakassa</h3></div></div><p class="section-hint" id="base-hint">Kassaan jätettävä summa.</p><div class="base-controls"><div class="presets"><button type="button" id="pohjakassa300" data-base="300" aria-pressed="false">300 €</button><button type="button" id="pohjakassa500" data-base="500" aria-pressed="false">500 €</button></div><label class="sr-only" for="pohjakassa">Pohjakassan suuruus euroina</label><div class="money-input"><input id="pohjakassa" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-describedby="base-hint base-error"><span aria-hidden="true">€</span></div></div><p class="field-error" id="base-error" hidden>Syötä positiivinen euromäärä, enintään kaksi desimaalia.</p></section>
-      <div class="auto-cursor-control"><label for="automaattikursori"><input type="checkbox" id="automaattikursori" aria-describedby="auto-cursor-hint"><span>Automaattikursori</span></label><span class="auto-cursor-help" id="auto-cursor-hint">1,2 s tauko siirtää seuraavaan kenttään. 0 ohittaa rivin, Enter siirtyy heti.</span></div>
+          <section class="card base-card" aria-labelledby="base-title"><div class="card-heading"><div><h3 id="base-title">Pohjakassa</h3></div><button class="button button-quiet settings-toggle" id="open-settings" type="button" aria-haspopup="dialog">Asetukset</button></div><p class="section-hint" id="base-hint">Kassaan jätettävä summa.</p><div class="base-controls"><div class="presets"><button type="button" id="pohjakassa300" data-base="300" aria-pressed="false">300 €</button><button type="button" id="pohjakassa500" data-base="500" aria-pressed="false">500 €</button></div><label class="sr-only" for="pohjakassa">Pohjakassan suuruus euroina</label><div class="money-input"><input id="pohjakassa" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-describedby="base-hint base-error"><span aria-hidden="true">€</span></div></div><p class="field-error" id="base-error" hidden>Syötä positiivinen euromäärä, enintään kaksi desimaalia.</p></section>
+      <div class="auto-cursor-control"><label for="automaattikursori"><input type="checkbox" id="automaattikursori" aria-describedby="auto-cursor-hint" checked><span>Automaattikursori</span></label><span class="auto-cursor-help" id="auto-cursor-hint">1,2 s tauko siirtää seuraavaan kenttään. 0 ohittaa rivin, Enter siirtyy heti.</span></div>
       <div class="workspace">
         <div class="counting-area">
           <section class="card cash-card" aria-labelledby="cash-title">
@@ -28,18 +28,52 @@
             <div class="cash-columns">
               <section aria-labelledby="notes-title"><div class="group-heading"><h4 id="notes-title">Setelit</h4><span id="notes-total">0,00 €</span></div><div class="table-heading" aria-hidden="true"><span>Arvo</span><span>Kpl</span><span>Yhteensä</span></div><div id="notes-inputs"></div></section>
               <section aria-labelledby="coins-title"><div class="group-heading"><h4 id="coins-title">Kolikot</h4><span id="coins-total">0,00 €</span></div><div class="table-heading" aria-hidden="true"><span>Arvo</span><span>Kpl</span><span>Yhteensä</span></div><div id="coins-inputs"></div></section>
-<section class="rolls-section" aria-labelledby="rolls-title"><div class="group-heading"><h4 id="rolls-title">Kolikkorullat</h4><span id="rolls-total">0,00 €</span></div><p class="section-hint">Täysien rullien määrä — rullat jäävät kassaan</p><div id="roll-inputs"></div></section>
+<section class="rolls-section" aria-labelledby="rolls-title"><div class="group-heading"><h4 id="rolls-title">Kolikkorullat</h4><span id="rolls-total">0,00 €</span></div><p class="section-hint" id="rolls-hint">Täysien rullien määrä — rullat jäävät kassaan</p><div id="roll-inputs"></div></section>
             </div>
           </section>
           <section class="card gift-card"><label class="gift-check" for="lahjakortit-hoidettu"><input type="checkbox" id="lahjakortit-hoidettu"><span>Lahjakorttien tilitys hoidettu erikseen</span></label></section>
         </div>
         <aside class="summary-area" aria-label="Yhteenveto">
-          <section class="card result-card" aria-labelledby="summary-title"><h3 id="summary-title" tabindex="-1">Yhteenveto</h3><div class="total-line"><span>Käteistä yhteensä</span><button type="button" id="kopioiYhteissumma" class="copy-button" aria-label="Kopioi yhteissumma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v12H9zM5 16H3V3h12v3"/></svg>Kopioi</button></div><output id="yhteissumma" class="grand-total">0,00 €</output><div class="deduction"><span>Pohjakassa</span><span id="base-total">− 0,00 €</span></div><div class="deposit"><div><span>Loomikseen menee</span><span class="deposit-dot" aria-hidden="true">↗</span></div><output id="loomikseen">0,00 €</output></div><p class="result-notice" id="result-notice" hidden></p><div id="breakdown-container" hidden><h4>Tilitettävät rahat</h4><ul id="breakdown"></ul></div><a href="https://digiapp.loomis.fi/webservice/loginForm" target="_blank" rel="noopener noreferrer" class="loomis-link"><img class="loomis-logo" src="assets/loomis-logo.svg" alt="" width="75" height="20"><span>Avaa Loomis</span><span aria-hidden="true">↗</span></a><p class="action-status" id="action-status" role="status" aria-live="polite"></p></section>
+          <section class="card result-card" aria-labelledby="summary-title"><h3 id="summary-title" tabindex="-1">Yhteenveto</h3><div class="total-line"><span>Käteistä yhteensä</span><button type="button" id="kopioiYhteissumma" class="copy-button" aria-label="Kopioi yhteissumma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v12H9zM5 16H3V3h12v3"/></svg>Kopioi</button></div><output id="yhteissumma" class="grand-total">0,00 €</output><div class="deduction"><span>Pohjakassa</span><span id="base-total">− 0,00 €</span></div><div class="deduction" id="separate-rolls" hidden><span>Kassaan jäävät rullat</span><span id="separate-rolls-total"></span></div><div class="deposit"><div><span>Loomikseen menee</span><span class="deposit-dot" aria-hidden="true">↗</span></div><output id="loomikseen">0,00 €</output></div><p class="result-notice" id="result-notice" hidden></p><div id="breakdown-container" hidden><h4>Tilitettävät rahat</h4><ul id="breakdown"></ul></div><a href="https://digiapp.loomis.fi/webservice/loginForm" target="_blank" rel="noopener noreferrer" class="loomis-link"><img class="loomis-logo" src="assets/loomis-logo.svg" alt="" width="75" height="20"><span>Avaa Loomis</span><span aria-hidden="true">↗</span></a><p class="action-status" id="action-status" role="status" aria-live="polite"></p></section>
         </aside>
       </div>
     </main>
-    <footer><span>© 2025–2026 KassaHassan.com</span><span class="footer-credit"><img class="footer-credit-logo" src="assets/ns-footer.png" alt="NS" width="48" height="48"><span>N. Pitkänen & ChatGPT <span class="footer-divider">/</span> Versio 3.7</span></span></footer>
+    <footer><span>© 2025–2026 KassaHassan.com</span><span class="footer-credit"><img class="footer-credit-logo" src="assets/ns-footer.png" alt="NS" width="48" height="48"><span>N. Pitkänen & ChatGPT <span class="footer-divider">/</span> Versio 3.8</span></span></footer>
   </div>
-  <dialog id="reset-dialog" aria-labelledby="reset-title"><form method="dialog"><h2 id="reset-title">Tyhjennetäänkö laskuri?</h2><p>Syötetyt määrät, pohjakassa ja lahjakorttien kuittaus tyhjennetään.</p><div class="dialog-actions"><button class="button button-quiet" value="cancel" autofocus>Peruuta</button><button class="button button-primary" value="reset">Tyhjennä laskuri</button></div></form></dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title"><form method="dialog"><h2 id="reset-title">Tyhjennetäänkö laskuri?</h2><p id="reset-description">Syötetyt määrät, pohjakassa ja lahjakorttien kuittaus tyhjennetään.</p><div class="dialog-actions"><button class="button button-quiet" value="cancel" autofocus>Peruuta</button><button class="button button-primary" value="reset">Tyhjennä laskuri</button></div></form></dialog>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form" method="dialog">
+      <h2 id="settings-title">Asetukset</h2>
+      <div class="settings-fields">
+        <div class="settings-field">
+          <label for="settings-rolls">Kolikkorullat</label>
+          <select id="settings-rolls" aria-describedby="settings-rolls-hint" autofocus>
+            <option value="float">Jätä kassaan osaksi pohjakassaa</option>
+            <option value="separate">Jätä kassaan pohjakassan lisäksi</option>
+            <option value="deposit">Salli rullat tilityksessä</option>
+          </select>
+          <span id="settings-rolls-hint">Rullat lasketaan aina kassan kokonaissummaan.</span>
+        </div>
+        <div class="settings-field">
+          <label for="settings-order">Tilityksen rahajärjestys</label>
+          <select id="settings-order">
+            <option value="largest">Suurimmat ensin</option>
+            <option value="smallest">Pienimmät ensin</option>
+          </select>
+        </div>
+        <div class="settings-field">
+          <label for="settings-base">Oletuspohjakassa (€)</label>
+          <input type="text" id="settings-base" inputmode="decimal" autocomplete="off" aria-describedby="settings-base-hint">
+          <span id="settings-base-hint">Täytetään sivun avauksessa ja laskurin tyhjennyksessä. Voit jättää tyhjäksi.</span>
+        </div>
+        <label class="settings-check"><input type="checkbox" id="settings-cursor"> Automaattikursori</label>
+      </div>
+      <div class="dialog-actions settings-actions">
+        <button class="button button-quiet" type="button" id="restore-settings">Palauta oletukset</button>
+        <button class="button button-quiet" type="button" id="cancel-settings">Peruuta</button>
+        <button class="button button-primary" type="submit">Tallenna</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
