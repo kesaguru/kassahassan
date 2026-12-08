@@ -202,7 +202,7 @@
       else message = 'Summa on laskettu, mutta näin suuren summan tilityserittelyä ei voitu muodostaa. Tarkista erittely käsin.';
     }
     if (!invalidCount && base !== null && result.groups.rolls > base) {
-      const rollNotice = `Kolikkorullat (${calc.money(result.groups.rolls)}) jäävät aina kassaan. Kassaan jää siksi ${calc.money(result.groups.rolls - base)} enemmän kuin valittu pohjakassa.`;
+      const rollNotice = `Olethan valinnut pohjakassan suuruuden? Kolikkorullat (${calc.money(result.groups.rolls)}) jäävät aina kassaan. Kassaan jää siksi ${calc.money(result.groups.rolls - base)} enemmän kuin valittu pohjakassa.`;
       message = message ? message + ' ' + rollNotice : rollNotice;
     }
     notice.textContent = message;
