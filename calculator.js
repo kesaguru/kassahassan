@@ -45,10 +45,14 @@
     const groups = { notes: 0, coins: 0, rolls: 0 };
     for (const item of denominations) groups[item.group] += (counts[item.id] || 0) * item.cents;
     const total = groups.notes + groups.coins + groups.rolls;
-    return { groups, total, deposit: Math.max(0, total - base), shortage: Math.max(0, base - total) };
+    // Rolls count toward the till balance but must always stay in the till.
+    const looseCash = groups.notes + groups.coins;
+    const deposit = Math.min(looseCash, Math.max(0, total - base));
+    return { groups, total, deposit, shortage: Math.max(0, base - total) };
   }
   function depositBreakdown(counts, target) {
-    const available = denominations.filter(d => counts[d.id] > 0).slice().sort((a, b) => b.cents - a.cents);
+    // A roll is never a deposit denomination, even when its value matches a note.
+    const available = denominations.filter(d => d.group !== 'rolls' && counts[d.id] > 0).slice().sort((a, b) => b.cents - a.cents);
     if (target === 0) return { status: 'exact', items: [] };
     const cashTotal = available.reduce((s, d) => s + counts[d.id] * d.cents, 0);
     if (target < 0 || target > cashTotal || target % 5 !== 0) return { status: 'impossible', items: [] };
@@ -68,28 +72,38 @@
     const searchCents = invert ? cashTotal - target : target;
     const goal = searchCents / 5;
     if (goal > 200000) return { status: 'limit', items: [] };
-    let previous = new Int32Array(goal + 1).fill(-1);
-    previous[0] = 0;
-    const stages = [];
-    for (const item of available) {
+    const suffixes = new Array(available.length + 1);
+    const suffixTotals = new Array(available.length + 1).fill(0);
+    suffixes[available.length] = new Uint8Array(goal + 1);
+    suffixes[available.length][0] = 1;
+    for (let index = available.length - 1; index >= 0; index--) {
+      const item = available[index];
       const value = item.cents / 5;
       const count = counts[item.id];
       const current = new Int32Array(goal + 1).fill(-1);
       for (let sum = 0; sum <= goal; sum++) {
-        if (previous[sum] >= 0) current[sum] = count;
+        if (suffixes[index + 1][sum]) current[sum] = count;
         else if (sum >= value && current[sum - value] > 0) current[sum] = current[sum - value] - 1;
       }
-      stages.push(current);
-      previous = current;
+      suffixes[index] = Uint8Array.from(current, remaining => remaining >= 0 ? 1 : 0);
+      suffixTotals[index] = suffixTotals[index + 1] + count * value;
     }
-    if (previous[goal] < 0) return { status: 'impossible', items: [] };
+    if (!suffixes[0][goal]) return { status: 'impossible', items: [] };
     let sum = goal;
     const selected = {};
-    for (let index = available.length - 1; index >= 0; index--) {
+    for (let index = 0; index < available.length; index++) {
       const item = available[index];
-      const used = counts[item.id] - stages[index][sum];
+      const value = item.cents / 5;
+      const minimum = Math.max(0, Math.ceil((sum - suffixTotals[index + 1]) / value));
+      const maximum = Math.min(counts[item.id], Math.floor(sum / value));
+      let used = invert ? minimum : maximum;
+      const step = invert ? 1 : -1;
+      // Maximise large denominations in the deposit. When searching for the
+      // retained float instead, minimise its large denominations equivalently.
+      while (used >= minimum && used <= maximum && !suffixes[index + 1][sum - used * value]) used += step;
+      if (used < minimum || used > maximum) return { status: 'impossible', items: [] };
       selected[item.id] = invert ? counts[item.id] - used : used;
-      sum -= used * item.cents / 5;
+      sum -= used * value;
     }
     return { status: 'exact', items: available.filter(d => selected[d.id] > 0).map(d => ({ ...d, count: selected[d.id] })) };
   }

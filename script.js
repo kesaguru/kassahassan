@@ -198,8 +198,12 @@
           row.append(name, amount);
           byId('breakdown').append(row);
         }
-      } else if (breakdown.status === 'impossible') message = 'Tasan tätä pohjakassaa ei voi jättää syötetyillä seteleillä, kolikoilla ja täysillä rullilla. Vaihda rahaa tai muuta pohjakassaa. Rullia ei avata erittelyssä.';
+      } else if (breakdown.status === 'impossible') message = 'Tilitettävää summaa ei voi muodostaa syötetyistä irtoseteleistä ja -kolikoista. Kolikkorullat jäävät aina kassaan. Vaihda rahaa tai muuta pohjakassaa.';
       else message = 'Summa on laskettu, mutta näin suuren summan tilityserittelyä ei voitu muodostaa. Tarkista erittely käsin.';
+    }
+    if (!invalidCount && base !== null && result.groups.rolls > base) {
+      const rollNotice = `Kolikkorullat (${calc.money(result.groups.rolls)}) jäävät aina kassaan. Kassaan jää siksi ${calc.money(result.groups.rolls - base)} enemmän kuin valittu pohjakassa.`;
+      message = message ? message + ' ' + rollNotice : rollNotice;
     }
     notice.textContent = message;
     notice.hidden = !message;
